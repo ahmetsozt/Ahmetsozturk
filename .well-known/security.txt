@@ -1,0 +1,4 @@
+Contact: https://ahmetsozturk.com/#contact
+Expires: 2027-12-16T00:00:00.000Z
+Preferred-Languages: en, tr
+Canonical: https://ahmetsozturk.com/.well-known/security.txt
