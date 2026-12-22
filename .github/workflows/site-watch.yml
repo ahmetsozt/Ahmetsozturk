@@ -13,16 +13,18 @@ jobs:
         run: |
           set -eu
           B=https://ahmetsozturk.com
-          html=$(curl -fsS "$B/?watch=$GITHUB_RUN_ID")
+          # Retry so a one-off server error (e.g. a short 503) does not raise a false alarm.
+          R="--retry 3 --retry-delay 10 --retry-all-errors"
+          html=$(curl $R -fsS "$B/?watch=$GITHUB_RUN_ID")
           grep -q 'http-equiv="Content-Security-Policy"' <<<"$html" || { echo "CSP meta missing"; exit 1; }
           srcs=$(grep -o '<script[^>]*src="[^"]*"' <<<"$html" | grep -o 'src="[^"]*"' | sort -u)
           bad=$(grep -v -e 'src="assets/js/main.js"' -e 'cdn-cgi/scripts/.*/email-decode.min.js' <<<"$srcs" || true)
           [ -z "$bad" ] || { echo "Unknown script: $bad"; exit 1; }
           if grep -Eq '<iframe|eval\(|document\.write' <<<"$html"; then echo "Injected code pattern"; exit 1; fi
-          curl -fsS "$B/.well-known/security.txt" | grep -q '^Contact:' || { echo "security.txt missing"; exit 1; }
-          curl -fsS "$B/robots.txt" | grep -q 'GPTBot' || { echo "robots.txt changed"; exit 1; }
+          curl $R -fsS "$B/.well-known/security.txt" | grep -q '^Contact:' || { echo "security.txt missing"; exit 1; }
+          curl $R -fsS "$B/robots.txt" | grep -q 'GPTBot' || { echo "robots.txt changed"; exit 1; }
           for p in /assets/Ahmet-S-Ozturk-CV.pdf "/Ahmet%20S.%20Ozturk.zip" /.git/config; do
-            c=$(curl -s -o /dev/null -w '%{http_code}' "$B$p")
+            c=$(curl $R -s -o /dev/null -w '%{http_code}' "$B$p")
             [ "$c" != 200 ] || { echo "Should not be served: $p"; exit 1; }
           done
           echo "ok"
